@@ -1,8 +1,10 @@
 
 const MODEL = "fal-ai/kling-video/v3/turbo/standard/text-to-video";
 const BASE_URL = "https://queue.fal.run";
-const IMAGE_URL = "https://fal.run/fal-ai/flux/schnell";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const HF_IMAGE_URL =
+  "https://router.huggingface.co/fal-ai/black-forest-labs/FLUX.1-schnell";
+const OPENROUTER_URL =
+  "https://openrouter.ai/api/v1/chat/completions";
 
 exports.handler = async (event) => {
   const headers = {
@@ -56,7 +58,7 @@ exports.handler = async (event) => {
 
       if (!apiKey) {
         return reply(500, {
-          error: "کلید OPENROUTER_API_KEY در تنظیمات Netlify پیدا نشد."
+          error: "کلید OPENROUTER_API_KEY در Netlify پیدا نشد."
         });
       }
 
@@ -137,15 +139,16 @@ exports.handler = async (event) => {
         answer: answer.trim(),
         model: data.model || "openrouter/free"
       });
-    }
+        }
 
-    // ساخت تصویر با fal.ai
+  
+    // ساخت تصویر با Hugging Face
     if (action === "image") {
-      const apiKey = process.env.FAL_KEY;
+      const apiKey = process.env.HF_TOKEN;
 
       if (!apiKey) {
         return reply(500, {
-          error: "کلید FAL_KEY در تنظیمات Netlify پیدا نشد."
+          error: "کلید HF_TOKEN در تنظیمات Netlify پیدا نشد."
         });
       }
 
@@ -163,39 +166,57 @@ exports.handler = async (event) => {
         });
       }
 
-      const response = await fetch(IMAGE_URL, {
+      const response = await fetch(HF_IMAGE_URL, {
         method: "POST",
         headers: {
-          Authorization: `Key ${apiKey}`,
+          Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          prompt,
-          image_size: "landscape_4_3",
-          num_images: 1,
-          output_format: "jpeg",
-          enable_safety_checker: true
+          inputs: prompt,
+          parameters: {
+            width: 1024,
+            height: 768,
+            num_inference_steps: 4
+          }
         })
       });
 
-      const data = await readResponse(response);
-
       if (!response.ok) {
+        const errorData = await readResponse(response);
+
         return reply(response.status, {
-          error: "fal.ai نتوانست تصویر را بسازد.",
+          error: "Hugging Face نتوانست تصویر را بسازد.",
           http_status: response.status,
-          details: readable(data)
+          details: readable(errorData)
         });
       }
 
-      const imageUrl = data.images?.[0]?.url;
+      const contentType =
+        response.headers.get("content-type") || "image/jpeg";
 
-      if (!imageUrl) {
+      if (!contentType.startsWith("image/")) {
+        const errorData = await readResponse(response);
+
         return reply(502, {
-          error: "لینک تصویر در پاسخ fal.ai پیدا نشد.",
-          details: readable(data)
+          error: "پاسخ دریافتی تصویر معتبر نیست.",
+          details: readable(errorData)
         });
       }
+
+      const imageBuffer = Buffer.from(
+        await response.arrayBuffer()
+      );
+
+      if (!imageBuffer.length) {
+        return reply(502, {
+          error: "تصویر خالی از سرویس دریافت شد."
+        });
+      }
+
+      const imageBase64 = imageBuffer.toString("base64");
+      const imageUrl =
+        `data:${contentType};base64,${imageBase64}`;
 
       return reply(200, {
         success: true,
@@ -206,6 +227,7 @@ exports.handler = async (event) => {
       });
     }
 
+  
     // ساخت ویدئو و بررسی وضعیت آن
     if (action === "video" || action === "video_status") {
       const apiKey = process.env.FAL_KEY;
@@ -271,6 +293,7 @@ exports.handler = async (event) => {
         });
       }
 
+    
       const requestId = String(body.request_id || "").trim();
 
       if (!requestId) {
@@ -357,4 +380,3 @@ exports.handler = async (event) => {
     });
   }
 };
-        
