@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -6,567 +5,649 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10111a">
 <title>mi.AI</title>
+
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#10111a;--panel:#191b28;--panel2:#222437;--accent:#9275ff;--border:#303248;--text:#f4f3ff;--muted:#a6a7bd;--danger:#ff747e}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
-button,input,textarea{font:inherit}
+:root{
+ color-scheme:dark;
+ --bg:#10111a;
+ --panel:#191b28;
+ --panel2:#222437;
+ --accent:#9275ff;
+ --border:#303248;
+ --text:#f4f3ff;
+ --muted:#a6a7bd;
+ --danger:#ff747e
+}
+body{
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font-family:Tahoma,Arial,sans-serif;
+ line-height:1.8
+}
+button,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
-.app{width:min(100%,850px);margin:auto;padding:14px}
-header{display:flex;align-items:center;gap:12px;padding:16px;background:var(--panel);border:1px solid var(--border);border-radius:20px}
-.logo{width:52px;height:52px;display:grid;place-items:center;background:var(--accent);color:#fff;border-radius:16px;font-size:25px;font-weight:bold;flex-shrink:0}
+
+.app{
+ width:min(100%,850px);
+ margin:auto;
+ padding:14px
+}
+header{
+ position:relative;
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:16px;
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:20px
+}
+.logo{
+ width:52px;
+ height:52px;
+ display:grid;
+ place-items:center;
+ background:var(--accent);
+ color:white;
+ border-radius:16px;
+ font-size:25px;
+ font-weight:bold;
+ flex-shrink:0
+}
 h1{font-size:23px;margin:0}
 .subtitle{font-size:12px;color:var(--muted)}
-.status{margin-right:auto;color:#9de7b0;font-size:12px}
-nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:thin}
-nav button{white-space:nowrap;background:var(--panel);border:1px solid var(--border);color:var(--muted);border-radius:12px;padding:10px 13px}
-nav button.active{background:var(--accent);border-color:var(--accent);color:white}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:12px}
+.status{
+ margin-right:auto;
+ color:#9de7b0;
+ font-size:12px
+}
+.menu-button{
+ width:43px;
+ height:43px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ background:var(--panel2);
+ color:white;
+ font-size:24px;
+ order:5
+}
+.menu{
+ display:none;
+ position:absolute;
+ top:68px;
+ right:10px;
+ width:210px;
+ padding:9px;
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:14px;
+ z-index:50;
+ box-shadow:0 12px 35px #0009
+}
+.menu.open{
+ display:flex;
+ flex-direction:column;
+ gap:8px
+}
+.menu button{
+ width:100%;
+ padding:12px;
+ text-align:right;
+ color:var(--text);
+ background:var(--panel2);
+ border:1px solid var(--border);
+ border-radius:10px
+}
+.menu button.active{
+ background:var(--accent);
+ color:white
+}
+.card{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:18px;
+ padding:16px;
+ margin-top:14px
+}
 h2{font-size:18px;margin:0 0 8px}
 p{margin:6px 0 12px}
 .muted{color:var(--muted);font-size:13px}
+
 .tool-panel{display:none}
 .tool-panel.active{display:block}
-.messages{display:flex;flex-direction:column;gap:12px;min-height:170px;max-height:48vh;overflow-y:auto;padding:8px 0}
-.message{padding:12px 14px;border-radius:15px;max-width:94%;overflow-wrap:anywhere;white-space:pre-wrap}
-.message.bot{background:var(--panel2);align-self:flex-start}
-.message.user{background:#342b59;border:1px solid #51447f;align-self:flex-end}
-.message.error{border:1px solid var(--danger)}
-.composer{display:flex;gap:8px;margin-top:12px}
-.field{display:block;width:100%;padding:12px;color:var(--text);background:var(--panel2);border:1px solid var(--border);border-radius:12px;outline:none;resize:vertical}
+
+.field{
+ display:block;
+ width:100%;
+ padding:12px;
+ color:var(--text);
+ background:var(--panel2);
+ border:1px solid var(--border);
+ border-radius:12px;
+ outline:none;
+ resize:vertical
+}
 .field:focus{border-color:var(--accent)}
-.composer .field{min-width:0;flex:1;resize:none}
-.primary,.secondary{border:0;border-radius:12px;padding:11px 15px;color:white;background:var(--accent)}
-.secondary{background:var(--panel2);border:1px solid var(--border)}
-.field-label{display:block;margin:12px 0 6px;font-size:14px}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.suggestions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.suggestions button{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:10px;font-size:12px}
-.preview{display:none;margin-top:14px;padding:12px;background:var(--panel2);border-radius:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.field-label{
+ display:block;
+ margin:12px 0 6px;
+ font-size:14px
+}
+.primary,.secondary{
+ border:0;
+ border-radius:12px;
+ padding:11px 15px;
+ color:white;
+ background:var(--accent)
+}
+.secondary{
+ background:var(--panel2);
+ border:1px solid var(--border)
+}
+.actions{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+ margin-top:10px
+}
+.composer{
+ display:flex;
+ gap:8px;
+ margin-top:12px
+}
+.composer .field{
+ min-width:0;
+ flex:1;
+ resize:none
+}
+.messages{
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+ min-height:170px;
+ max-height:48vh;
+ overflow-y:auto;
+ padding:8px 0
+}
+.message{
+ padding:12px 14px;
+ border-radius:15px;
+ max-width:94%;
+ overflow-wrap:anywhere;
+ white-space:pre-wrap
+}
+.message.bot{
+ background:var(--panel2);
+ align-self:flex-start
+}
+.message.user{
+ background:#342b59;
+ border:1px solid #51447f;
+ align-self:flex-end
+}
+.message.error{
+ border:1px solid var(--danger);
+ color:#ff9da5
+}
+.suggestions{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+ margin-top:12px
+}
+.suggestions button{
+ background:var(--panel2);
+ border:1px solid var(--border);
+ color:var(--text);
+ padding:7px 10px;
+ border-radius:10px;
+ font-size:12px
+}
+.preview{
+ display:none;
+ margin-top:14px;
+ padding:12px;
+ background:var(--panel2);
+ border-radius:12px;
+ overflow-wrap:anywhere;
+ white-space:pre-wrap
+}
 .preview.visible{display:block}
-.preview img,.preview video{display:block;width:100%;height:auto;border-radius:12px;margin-top:10px}
-.preview a{color:#c7b8ff;overflow-wrap:anywhere}
+.preview img{
+ display:block;
+ width:100%;
+ height:auto;
+ border-radius:12px;
+ margin-top:10px
+}
+.preview a{color:#c7b8ff}
 .small{font-size:12px;color:var(--muted)}
-footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
-@media(max-width:480px){.app{padding:9px}header{padding:12px}.status{font-size:10px}.composer .primary{padding:9px 12px}}
+footer{
+ text-align:center;
+ color:var(--muted);
+ font-size:11px;
+ padding:18px
+}
+@media(max-width:480px){
+ .app{padding:9px}
+ header{padding:12px}
+ .status{font-size:10px}
+ .composer .primary{padding:9px 12px}
+}
 </style>
 </head>
 <body>
 <div class="app">
+
 <header>
-  <div class="logo">mi</div>
-  <div>
-    <h1>mi.AI</h1>
-    <div class="subtitle">دستیار هوش مصنوعی تو</div>
-  </div>
-  <div class="status" id="status">● آماده</div>
+
+ <button class="menu-button" id="menuButton" aria-label="باز کردن منو">☰</button>
+
+ <div class="logo">mi</div>
+
+ <div>
+  <h1>mi.AI</h1>
+  <div class="subtitle">دستیار هوش مصنوعی تو</div>
+ </div>
+
+ <div class="status" id="status">● آماده</div>
+
+ <div class="menu" id="menu">
+  <button data-tab="chat" class="active">چت هوشمند</button>
+  <button data-tab="image">ساخت عکس</button>
+ </div>
+
 </header>
 
-<nav id="tabs">
-  <button class="active" data-tab="chat">چت هوشمند</button>
-  <button data-tab="image">ساخت عکس</button>
-  <button data-tab="video">ساخت ویدئو</button>
-  <button data-tab="music">ساخت موسیقی</button>
-  <button data-tab="code">کدنویسی</button>
-  <button data-tab="voice">دستیار صدا</button>
-</nav>
-
 <main>
+
+<!-- چت هوشمند -->
 <section id="chat" class="tool-panel active">
-<div class="card">
+ <div class="card">
+
   <h2>چت هوشمند mi.AI</h2>
-  <p class="muted">سؤالت را بنویس؛ mi.AI تلاش می‌کند به فارسی پاسخ بدهد.</p>
+  <p class="muted">
+   سؤالت را بنویس؛ mi.AI به تو پاسخ می‌دهد.
+  </p>
 
   <div class="suggestions">
-    <button data-prompt="یک داستان علمی‌تخیلی کوتاه بنویس.">داستان</button>
-    <button data-prompt="چند ایده برای ساخت یک بازی موبایلی بده.">ایده بازی</button>
-    <button data-prompt="هوش مصنوعی را ساده توضیح بده.">یادگیری هوش مصنوعی</button>
-    <button data-prompt="یک ایده سینمایی برای تصویر اژدهای سیاه با چشم‌های قرمز بده.">ایده تصویر</button>
+   <button data-prompt="یک داستان علمی تخیلی کوتاه بنویس.">داستان</button>
+   <button data-prompt="چند ایده برای ساخت بازی موبایلی بده.">ایده بازی</button>
+   <button data-prompt="هوش مصنوعی را ساده توضیح بده.">یادگیری هوش مصنوعی</button>
   </div>
 
-  <div id="messages" class="messages" aria-live="polite">
-    <div class="message bot">سلام! من mi.AI هستم. چه کاری برات انجام بدم؟</div>
+  <div id="messages" class="messages">
+   <div class="message bot">
+    سلام! من mi.AI هستم. چه کاری برات انجام بدم؟
+   </div>
   </div>
 
   <div class="composer">
-    <textarea id="chatInput" class="field" rows="2" placeholder="پیامت را بنویس..."></textarea>
-    <button id="sendBtn" class="primary">ارسال</button>
+   <textarea
+    id="chatInput"
+    class="field"
+    rows="2"
+    placeholder="پیامت را بنویس..."
+   ></textarea>
+
+   <button id="sendBtn" class="primary">ارسال</button>
   </div>
 
   <div class="actions">
-    <button id="clearBtn" class="secondary">پاک‌کردن گفتگو</button>
-    <button id="speakBtn" class="secondary">🔊 شنیدن پاسخ</button>
-    <button id="stopSpeakBtn" class="secondary">توقف صدا</button>
+   <button id="clearBtn" class="secondary">پاک‌کردن گفتگو</button>
+   <button id="speakBtn" class="secondary">شنیدن پاسخ</button>
+   <button id="stopSpeakBtn" class="secondary">توقف صدا</button>
   </div>
-</div>
+
+ </div>
 </section>
 
+<!-- ساخت عکس -->
 <section id="image" class="tool-panel">
-<div class="card">
-  <h2>ساخت تصویر</h2>
-  <p class="muted">توضیحات تصویر را بنویس.</p>
-  <label class="field-label" for="imagePrompt">توضیحات تصویر</label>
-  <textarea class="field" id="imagePrompt" rows="4" placeholder="A black dragon with red eyes, cinematic 3D style..."></textarea>
-  <div class="actions"><button class="primary" id="imageBtn">ساخت تصویر</button></div>
-  <div class="preview" id="imagePreview"></div>
-  <p class="small">اتصال تولید تصویر هنوز در تابع سرور فعلی فعال نشده است.</p>
-</div>
+ <div class="card">
+
+  <h2>ساخت تصویر با هوش مصنوعی</h2>
+
+  <p class="muted">
+   توضیحات تصویر موردنظرت را بنویس و تصویر بساز.
+  </p>
+
+  <label class="field-label" for="imagePrompt">
+   توضیحات تصویر
+  </label>
+
+  <textarea
+   id="imagePrompt"
+   class="field"
+   rows="4"
+   placeholder="مثلاً یک اژدهای سیاه با چشم‌های قرمز، سبک سه‌بعدی سینمایی..."
+  ></textarea>
+
+  <div class="actions">
+   <button id="imageBtn" class="primary">ساخت تصویر</button>
+  </div>
+
+  <div id="imagePreview" class="preview"></div>
+
+  <p class="small">
+   موتور تولید تصویر: fal.ai
+  </p>
+
+ </div>
 </section>
 
-<section id="video" class="tool-panel">
-<div class="card">
-  <h2>ساخت ویدئو</h2>
-  <p class="muted">توضیح ویدئو را به فارسی یا انگلیسی بنویس.</p>
-  <label class="field-label" for="videoPrompt">توضیحات ویدئو</label>
-  <textarea class="field" id="videoPrompt" rows="4" placeholder="مثلاً یک ماشین اسپرت قرمز در شهری آینده‌نگرانه حرکت می‌کند..."></textarea>
-  <button class="primary" id="videoBtn" style="margin-top:10px">ساخت ویدئو</button>
-  <div class="preview" id="videoPreview"></div>
-  <p class="small">ساخت ویدئو ممکن است چند دقیقه طول بکشد.</p>
-</div>
-</section>
-
-<section id="music" class="tool-panel">
-<div class="card">
-  <h2>ساخت موسیقی</h2>
-  <p class="muted">سبک و حال‌وهوای موسیقی را توضیح بده.</p>
-  <textarea class="field" id="musicPrompt" rows="4" placeholder="مثلاً موسیقی سینمایی حماسی با پیانو..."></textarea>
-  <button class="primary" id="musicBtn" style="margin-top:10px">بررسی درخواست</button>
-  <div class="preview" id="musicPreview"></div>
-  <p class="small">اتصال موتور تولید موسیقی هنوز انجام نشده است.</p>
-</div>
-</section>
-
-<section id="code" class="tool-panel">
-<div class="card">
-  <h2>دستیار کدنویسی</h2>
-  <p class="muted">کد یا سؤال برنامه‌نویسی‌ات را بنویس.</p>
-  <textarea class="field" id="codePrompt" rows="5" placeholder="مثلاً یک بازی ساده با JavaScript بساز..."></textarea>
-  <button class="primary" id="codeBtn" style="margin-top:10px">کمک در کدنویسی</button>
-  <div class="preview" id="codePreview"></div>
-</div>
-</section>
-
-<section id="voice" class="tool-panel">
-<div class="card">
-  <h2>دستیار صدا</h2>
-  <p class="muted">با میکروفون صحبت کن؛ متن شناسایی‌شده به چت منتقل می‌شود.</p>
-  <button class="primary" id="micBtn">🎙 شروع صحبت</button>
-  <button class="secondary" id="micStopBtn">توقف میکروفون</button>
-  <label class="field-label" for="voiceText">متن شناسایی‌شده</label>
-  <textarea class="field" id="voiceText" rows="3" placeholder="متن گفتارت اینجا نمایش داده می‌شود..."></textarea>
-  <button class="primary" id="voiceSendBtn" style="margin-top:10px">ارسال متن به چت</button>
-  <div class="preview" id="voicePreview"></div>
-</div>
-</section>
 </main>
 
-<footer>mi.AI · دستیار هوش مصنوعی</footer>
-</div>
+<footer>
+ mi.AI · دستیار هوش مصنوعی
+</footer>
 
+</div>
 <script>
 "use strict";
 
 const API_URL = "/.netlify/functions/generate";
 const $ = id => document.getElementById(id);
 
-let lastAnswer = "";
-let recognition = null;
 let chatHistory = [];
+let lastAnswer = "";
 let chatBusy = false;
+let imageBusy = false;
 
-function setStatus(text) {
-  $("status").textContent = "● " + text;
+// وضعیت برنامه
+function setStatus(text){
+ $("status").textContent = "● " + text;
 }
 
-function showPreview(id, text) {
-  const el = $(id);
-  el.replaceChildren();
-  el.textContent = text;
-  el.classList.add("visible");
+// منوی سه خطی
+function openMenu(){
+ $("menu").classList.add("open");
 }
 
-function addMessage(text, who = "bot", isError = false) {
-  const el = document.createElement("div");
-  el.className = "message " + who + (isError ? " error" : "");
-  el.textContent = text;
-  $("messages").appendChild(el);
-  $("messages").scrollTop = $("messages").scrollHeight;
-  return el;
+function closeMenu(){
+ $("menu").classList.remove("open");
 }
 
-function switchTab(tab) {
-  document.querySelectorAll(".tool-panel").forEach(panel => {
-    panel.classList.toggle("active", panel.id === tab);
-  });
-  document.querySelectorAll("#tabs button").forEach(button => {
-    button.classList.toggle("active", button.dataset.tab === tab);
-  });
-}
-
-document.querySelectorAll("#tabs button").forEach(button => {
-  button.addEventListener("click", () => switchTab(button.dataset.tab));
+$("menuButton").addEventListener("click",event=>{
+ event.stopPropagation();
+ $("menu").classList.toggle("open");
 });
 
-async function requestAPI(payload) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(payload)
+document.addEventListener("click",event=>{
+ if(
+  !$("menu").contains(event.target) &&
+  !$("menuButton").contains(event.target)
+ ){
+  closeMenu();
+ }
+});
+
+// تغییر بخش
+function switchTab(tab){
+ document.querySelectorAll(".tool-panel").forEach(panel=>{
+  panel.classList.toggle("active",panel.id===tab);
+ });
+
+ document.querySelectorAll(".menu button").forEach(button=>{
+  button.classList.toggle("active",button.dataset.tab===tab);
+ });
+
+ closeMenu();
+}
+
+document.querySelectorAll(".menu button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  switchTab(button.dataset.tab);
+ });
+});
+
+// نمایش پیام
+function addMessage(text,who="bot",error=false){
+ const el=document.createElement("div");
+
+ el.className="message "+who+(error?" error":"");
+ el.textContent=text;
+
+ $("messages").appendChild(el);
+ $("messages").scrollTop=$("messages").scrollHeight;
+
+ return el;
+}
+
+// نمایش نتیجه
+function showPreview(text){
+ const el=$("imagePreview");
+ el.replaceChildren();
+ el.textContent=text;
+ el.classList.add("visible");
+}
+
+// ارتباط با سرور
+async function requestAPI(payload){
+ const response=await fetch(API_URL,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json"
+  },
+  body:JSON.stringify(payload)
+ });
+
+ const raw=await response.text();
+ let data;
+
+ try{
+  data=JSON.parse(raw);
+ }catch{
+  throw new Error(
+   "پاسخ سرور قابل خواندن نیست. وضعیت: "+response.status
+  );
+ }
+
+ if(!response.ok){
+  throw new Error(
+   data.error || data.message || "خطای سرور: "+response.status
+  );
+ }
+
+ return data;
+}
+
+// چت هوشمند
+async function sendChat(text){
+ const prompt=text.trim();
+
+ if(!prompt || chatBusy) return;
+
+ chatBusy=true;
+
+ addMessage(prompt,"user");
+ $("chatInput").value="";
+ $("sendBtn").disabled=true;
+
+ setStatus("در حال پاسخ‌گویی...");
+
+ const waiting=addMessage("در حال فکر کردن...");
+
+ try{
+  const data=await requestAPI({
+   action:"chat",
+   prompt:prompt,
+   messages:chatHistory.slice(-8)
   });
 
-  const raw = await response.text();
-  let data;
+  const answer=
+   data.answer ||
+   data.message ||
+   data.response;
 
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    throw new Error(
-      "پاسخ سرور قابل خواندن نیست. وضعیت HTTP: " + response.status
-    );
+  if(typeof answer!=="string" || !answer.trim()){
+   throw new Error("پاسخ متنی از سرور دریافت نشد.");
   }
 
-  if (!response.ok) {
-    let message = data.error || data.message || "خطای سرور: " + response.status;
-    if (data.details) message += "\nجزئیات: " + data.details;
-    throw new Error(message);
-  }
+  lastAnswer=answer.trim();
+  waiting.textContent=lastAnswer;
 
-  return data;
-}
+  chatHistory.push(
+   {role:"user",content:prompt},
+   {role:"assistant",content:lastAnswer}
+  );
 
-async function sendChat(text) {
-  const prompt = text.trim();
-  if (!prompt || chatBusy) return;
+  chatHistory=chatHistory.slice(-12);
 
-  chatBusy = true;
-  addMessage(prompt, "user");
-  $("chatInput").value = "";
-  $("sendBtn").disabled = true;
-  setStatus("در حال پاسخ‌گویی...");
-
-  const waiting = addMessage("در حال فکر کردن...");
-
-  try {
-    const data = await requestAPI({
-      action: "chat",
-      prompt,
-      messages: chatHistory.slice(-12)
-    });
-
-    const answer = data.answer || data.message || data.response;
-
-    if (typeof answer !== "string" || !answer.trim()) {
-      throw new Error("پاسخ متنی از سرور دریافت نشد.");
-    }
-
-    lastAnswer = answer.trim();
-    waiting.textContent = lastAnswer;
-
-    chatHistory.push(
-      {role: "user", content: prompt},
-      {role: "assistant", content: lastAnswer}
-    );
-
-    chatHistory = chatHistory.slice(-12);
-    setStatus("آماده");
-  } catch (error) {
-    waiting.textContent = "خطا: " + error.message;
-    waiting.classList.add("error");
-    setStatus("خطا");
-  } finally {
-    chatBusy = false;
-    $("sendBtn").disabled = false;
-    $("chatInput").focus();
-  }
-}
-
-$("sendBtn").addEventListener("click", () => {
-  sendChat($("chatInput").value);
-});
-
-$("chatInput").addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    sendChat($("chatInput").value);
-  }
-});
-
-$("clearBtn").addEventListener("click", () => {
-  if (chatBusy) return;
-  chatHistory = [];
-  lastAnswer = "";
-  $("messages").replaceChildren();
-  addMessage("گفتگو پاک شد. چه چیزی می‌خواهی بپرسی؟");
   setStatus("آماده");
-});
 
-document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => {
-    switchTab("chat");
-    sendChat(button.dataset.prompt);
-  });
-});
-
-$("speakBtn").addEventListener("click", () => {
-  if (!lastAnswer) {
-    setStatus("پاسخی برای خواندن نیست");
-    return;
-  }
-
-  if (!("speechSynthesis" in window)) {
-    setStatus("خواندن صدا پشتیبانی نمی‌شود");
-    return;
-  }
-
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(lastAnswer);
-  utterance.lang = "fa-IR";
-  utterance.rate = 0.9;
-  utterance.onend = () => setStatus("آماده");
-  utterance.onerror = () => setStatus("خطا در پخش صدا");
-  speechSynthesis.speak(utterance);
-});
-
-$("stopSpeakBtn").addEventListener("click", () => {
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
-  setStatus("صدا متوقف شد");
-});
-
-// تصویر تا زمان اضافه شدن action=image به سرور غیرفعال است.
-$("imageBtn").addEventListener("click", () => {
-  const prompt = $("imagePrompt").value.trim();
-
-  showPreview(
-    "imagePreview",
-    prompt
-      ? "رابط ساخت تصویر آماده است، اما موتور تصویر هنوز به تابع سرور متصل نشده است."
-      : "اول توضیحات تصویر را بنویس."
-  );
-});
-
-// ساخت ویدئو با fal.ai
-$("videoBtn").addEventListener("click", async () => {
-  const prompt = $("videoPrompt").value.trim();
-  const button = $("videoBtn");
-  const output = $("videoPreview");
-
-  if (!prompt) {
-    showPreview("videoPreview", "اول توضیحات ویدئو را بنویس.");
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "در حال ارسال...";
-  setStatus("در حال ارسال درخواست ویدئو...");
-  showPreview("videoPreview", "در حال ارسال درخواست به موتور تولید ویدئو...");
-
-  try {
-    const data = await requestAPI({action: "video", prompt});
-    const requestId = data.request_id;
-
-    if (!requestId) {
-      throw new Error(data.error || "شناسه درخواست دریافت نشد.");
-    }
-
-    showPreview(
-      "videoPreview",
-      "درخواست ثبت شد.\nشناسه: " + requestId +
-      "\nدر حال تولید ویدئو؛ صفحه را باز نگه دار."
-    );
-
-    button.textContent = "در حال تولید...";
-    setStatus("در حال تولید ویدئو...");
-
-    for (let i = 0; i < 90; i++) {
-      await new Promise(resolve => setTimeout(resolve, 4000));
-
-      const status = await requestAPI({
-        action: "video_status",
-        request_id: requestId
-      });
-
-      if (status.status === "FAILED") {
-        throw new Error(status.error || "تولید ویدئو ناموفق بود.");
-      }
-
-      // تابع سرور video_url برمی‌گرداند.
-      if (status.status === "COMPLETED" && status.video_url) {
-        output.replaceChildren();
-
-        const title = document.createElement("p");
-        title.textContent = "ویدئو آماده شد!";
-        output.appendChild(title);
-
-        const player = document.createElement("video");
-        player.controls = true;
-        player.playsInline = true;
-        player.preload = "metadata";
-        player.src = status.video_url;
-        output.appendChild(player);
-
-        const link = document.createElement("a");
-        link.href = status.video_url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "باز کردن ویدئو در صفحه جدید";
-        link.style.display = "inline-block";
-        link.style.marginTop = "12px";
-        output.appendChild(link);
-
-        output.classList.add("visible");
-        setStatus("ویدئو آماده شد");
-        return;
-      }
-
-      showPreview(
-        "videoPreview",
-        "درخواست ثبت شده است.\nوضعیت: " +
-        (status.status || "در حال پردازش") +
-        "\nلطفاً منتظر بمان..."
-      );
-    }
-
-    throw new Error(
-      "پس از شش دقیقه ویدئو آماده نشد. شناسه درخواست: " + requestId
-    );
-  } catch (error) {
-    showPreview("videoPreview", "خطا در ساخت ویدئو:\n" + error.message);
-    setStatus("خطا در ساخت ویدئو");
-  } finally {
-    button.disabled = false;
-    button.textContent = "ساخت ویدئو";
-  }
-});
-
-$("musicBtn").addEventListener("click", () => {
-  const prompt = $("musicPrompt").value.trim();
-
-  showPreview(
-    "musicPreview",
-    prompt
-      ? "درخواستت ثبت شد، اما تولید فایل موسیقی هنوز به موتور موسیقی متصل نشده است."
-      : "اول سبک موسیقی را بنویس."
-  );
-});
-
-$("codeBtn").addEventListener("click", async () => {
-  const prompt = $("codePrompt").value.trim();
-  const button = $("codeBtn");
-
-  if (!prompt) {
-    showPreview("codePreview", "اول سؤال یا درخواست کدنویسی را بنویس.");
-    return;
-  }
-
-  button.disabled = true;
-  setStatus("در حال کدنویسی...");
-  showPreview("codePreview", "در حال دریافت پاسخ...");
-
-  try {
-    const message =
-      "به‌عنوان دستیار برنامه‌نویسی پاسخ بده. توضیح را فارسی بنویس " +
-      "و در صورت نیاز کد کامل و قابل اجرا ارائه کن:\n" + prompt;
-
-    const data = await requestAPI({
-      action: "chat",
-      prompt: message,
-      messages: []
-    });
-
-    const answer = data.answer || data.message || data.response;
-
-    if (typeof answer !== "string" || !answer.trim()) {
-      throw new Error("پاسخ دریافت نشد.");
-    }
-
-    showPreview("codePreview", answer.trim());
-    lastAnswer = answer.trim();
-    setStatus("آماده");
-  } catch (error) {
-    showPreview("codePreview", "خطا: " + error.message);
-    setStatus("خطا");
-  } finally {
-    button.disabled = false;
-  }
-});
-
-function setupSpeechRecognition() {
-  const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  if (!SpeechRecognition) {
-    showPreview(
-      "voicePreview",
-      "تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. می‌توانی متن را دستی بنویسی."
-    );
-    return null;
-  }
-
-  const rec = new SpeechRecognition();
-  rec.lang = "fa-IR";
-  rec.interimResults = true;
-  rec.continuous = false;
-
-  rec.onstart = () => {
-    setStatus("در حال شنیدن...");
-    $("micBtn").disabled = true;
-  };
-
-  rec.onresult = event => {
-    let transcript = "";
-
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      transcript += event.results[i][0].transcript;
-    }
-
-    $("voiceText").value = transcript;
-  };
-
-  rec.onerror = event => {
-    showPreview(
-      "voicePreview",
-      "خطای میکروفون: " + event.error +
-      ". مجوز میکروفون و پشتیبانی مرورگر را بررسی کن."
-    );
-  };
-
-  rec.onend = () => {
-    $("micBtn").disabled = false;
-    setStatus("آماده");
-  };
-
-  return rec;
+ }catch(error){
+  waiting.textContent="خطا: "+error.message;
+  waiting.classList.add("error");
+  setStatus("خطا");
+ }finally{
+  chatBusy=false;
+  $("sendBtn").disabled=false;
+ }
 }
 
-$("micBtn").addEventListener("click", () => {
-  try {
-    if (!recognition) recognition = setupSpeechRecognition();
-    if (recognition) recognition.start();
-  } catch {
-    showPreview(
-      "voicePreview",
-      "میکروفون در دسترس نیست یا قبلاً فعال شده است."
-    );
+$("sendBtn").addEventListener("click",()=>{
+ sendChat($("chatInput").value);
+});
+
+$("chatInput").addEventListener("keydown",event=>{
+ if(event.key==="Enter" && !event.shiftKey){
+  event.preventDefault();
+  sendChat($("chatInput").value);
+ }
+});
+
+// پیشنهادهای آماده
+document.querySelectorAll("[data-prompt]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  sendChat(button.dataset.prompt);
+ });
+});
+
+// پاک کردن گفتگو
+$("clearBtn").addEventListener("click",()=>{
+ if(chatBusy) return;
+
+ chatHistory=[];
+ lastAnswer="";
+
+ $("messages").replaceChildren();
+
+ addMessage("گفتگو پاک شد. چه چیزی می‌خواهی بپرسی؟");
+
+ setStatus("آماده");
+});
+
+// خواندن پاسخ
+$("speakBtn").addEventListener("click",()=>{
+ if(!lastAnswer){
+  setStatus("پاسخی برای خواندن نیست");
+  return;
+ }
+
+ if(!("speechSynthesis" in window)){
+  setStatus("خواندن صدا پشتیبانی نمی‌شود");
+  return;
+ }
+
+ speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(lastAnswer);
+
+ utterance.lang="fa-IR";
+ utterance.rate=0.9;
+
+ speechSynthesis.speak(utterance);
+});
+
+$("stopSpeakBtn").addEventListener("click",()=>{
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+ setStatus("صدا متوقف شد");
+});
+
+// ساخت تصویر
+$("imageBtn").addEventListener("click",async()=>{
+ const prompt=$("imagePrompt").value.trim();
+ const button=$("imageBtn");
+ const preview=$("imagePreview");
+
+ if(imageBusy) return;
+
+ if(!prompt){
+  showPreview("اول توضیحات تصویر را بنویس.");
+  return;
+ }
+
+ imageBusy=true;
+ button.disabled=true;
+ button.textContent="در حال ساخت تصویر...";
+ setStatus("در حال ساخت تصویر...");
+
+ preview.replaceChildren();
+
+ const loading=document.createElement("p");
+ loading.textContent="درخواست ارسال شد؛ منتظر بمان...";
+ preview.appendChild(loading);
+ preview.classList.add("visible");
+
+ try{
+  const data=await requestAPI({
+   action:"image",
+   prompt:prompt
+  });
+
+  const imageUrl=data.image && data.image.url;
+
+  if(typeof imageUrl!=="string" || !imageUrl){
+   throw new Error("لینک تصویر از سرور دریافت نشد.");
   }
+
+  preview.replaceChildren();
+
+  const title=document.createElement("p");
+  title.textContent="تصویر ساخته شد!";
+  preview.appendChild(title);
+
+  const img=document.createElement("img");
+  img.src=imageUrl;
+  img.alt="تصویر ساخته‌شده با mi.AI";
+
+  preview.appendChild(img);
+
+  const link=document.createElement("a");
+  link.href=imageUrl;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  link.textContent="باز کردن تصویر";
+  link.style.display="inline-block";
+  link.style.marginTop="12px";
+
+  preview.appendChild(link);
+
+  setStatus("تصویر آماده است");
+
+ }catch(error){
+  preview.replaceChildren();
+
+  const message=document.createElement("p");
+  message.textContent="خطا در ساخت تصویر: "+error.message;
+  message.style.color="#ff929b";
+
+  preview.appendChild(message);
+  setStatus("خطا در ساخت تصویر");
+
+ }finally{
+  imageBusy=false;
+  button.disabled=false;
+  button.textContent="ساخت تصویر";
+ }
 });
 
-$("micStopBtn").addEventListener("click", () => {
-  if (recognition) recognition.stop();
-  $("micBtn").disabled = false;
-});
-
-$("voiceSendBtn").addEventListener("click", () => {
-  const text = $("voiceText").value.trim();
-
-  if (!text) {
-    showPreview("voicePreview", "ابتدا صحبت کن یا متن را وارد کن.");
-    return;
-  }
-
-  switchTab("chat");
-  sendChat(text);
-});
 </script>
 </body>
 </html>
