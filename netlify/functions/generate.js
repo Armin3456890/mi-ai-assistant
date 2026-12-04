@@ -1,8 +1,10 @@
 
 const MODEL = "fal-ai/kling-video/v3/turbo/standard/text-to-video";
 const BASE_URL = "https://queue.fal.run";
+
 const HF_IMAGE_URL =
   "https://router.huggingface.co/fal-ai/black-forest-labs/FLUX.1-schnell";
+
 const OPENROUTER_URL =
   "https://openrouter.ai/api/v1/chat/completions";
 
@@ -31,6 +33,7 @@ exports.handler = async (event) => {
 
   const readResponse = async (response) => {
     const raw = await response.text();
+
     try {
       return raw ? JSON.parse(raw) : {};
     } catch {
@@ -39,7 +42,11 @@ exports.handler = async (event) => {
   };
 
   if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 204, headers, body: "" };
+    return {
+      statusCode: 204,
+      headers,
+      body: ""
+    };
   }
 
   if (event.httpMethod !== "POST") {
@@ -52,7 +59,7 @@ exports.handler = async (event) => {
     const body = JSON.parse(event.body || "{}");
     const action = body.action;
 
-    // چت هوشمند فارسی
+    // چت هوشمند
     if (action === "chat") {
       const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -121,7 +128,6 @@ exports.handler = async (event) => {
       if (!response.ok) {
         return reply(response.status, {
           error: "OpenRouter نتوانست پاسخ تولید کند.",
-          http_status: response.status,
           details: readable(data.error || data)
         });
       }
@@ -139,16 +145,15 @@ exports.handler = async (event) => {
         answer: answer.trim(),
         model: data.model || "openrouter/free"
       });
-        }
-
-  
+    }
+      
     // ساخت تصویر با Hugging Face
     if (action === "image") {
       const apiKey = process.env.HF_TOKEN;
 
       if (!apiKey) {
         return reply(500, {
-          error: "کلید HF_TOKEN در تنظیمات Netlify پیدا نشد."
+          error: "HF_TOKEN در تنظیمات Netlify پیدا نشد."
         });
       }
 
@@ -162,7 +167,7 @@ exports.handler = async (event) => {
 
       if (prompt.length > 2500) {
         return reply(400, {
-          error: "توضیحات تصویر باید حداکثر ۲۵۰۰ کاراکتر باشد."
+          error: "توضیحات تصویر حداکثر ۲۵۰۰ کاراکتر باشد."
         });
       }
 
@@ -175,32 +180,42 @@ exports.handler = async (event) => {
         body: JSON.stringify({
           inputs: prompt,
           parameters: {
-            width: 1024,
-            height: 768,
-            num_inference_steps: 4
+            num_inference_steps: 5
           }
         })
       });
 
+      const contentType =
+        response.headers.get("content-type") || "";
+
+      // نمایش علت واقعی خطای Hugging Face
       if (!response.ok) {
-        const errorData = await readResponse(response);
+        const errorText = await response.text();
+
+        let errorDetails = errorText;
+
+        try {
+          const parsed = JSON.parse(errorText);
+          errorDetails = readable(parsed);
+        } catch {}
 
         return reply(response.status, {
-          error: "Hugging Face نتوانست تصویر را بسازد.",
+          error:
+            "خطای Hugging Face (HTTP " +
+            response.status +
+            "): " +
+            errorDetails,
           http_status: response.status,
-          details: readable(errorData)
+          details: errorDetails
         });
       }
 
-      const contentType =
-        response.headers.get("content-type") || "image/jpeg";
-
       if (!contentType.startsWith("image/")) {
-        const errorData = await readResponse(response);
+        const errorText = await response.text();
 
         return reply(502, {
-          error: "پاسخ دریافتی تصویر معتبر نیست.",
-          details: readable(errorData)
+          error: "پاسخ Hugging Face تصویر نیست.",
+          details: errorText.slice(0, 2000)
         });
       }
 
@@ -210,11 +225,12 @@ exports.handler = async (event) => {
 
       if (!imageBuffer.length) {
         return reply(502, {
-          error: "تصویر خالی از سرویس دریافت شد."
+          error: "تصویر خالی دریافت شد."
         });
       }
 
       const imageBase64 = imageBuffer.toString("base64");
+
       const imageUrl =
         `data:${contentType};base64,${imageBase64}`;
 
@@ -225,16 +241,15 @@ exports.handler = async (event) => {
         },
         message: "تصویر با موفقیت ساخته شد."
       });
-    }
-
-  
-    // ساخت ویدئو و بررسی وضعیت آن
+                                   }
+      
+    // ساخت ویدئو و بررسی وضعیت
     if (action === "video" || action === "video_status") {
       const apiKey = process.env.FAL_KEY;
 
       if (!apiKey) {
         return reply(500, {
-          error: "کلید FAL_KEY در تنظیمات Netlify پیدا نشد."
+          error: "کلید FAL_KEY در Netlify پیدا نشد."
         });
       }
 
@@ -254,26 +269,28 @@ exports.handler = async (event) => {
 
         if (prompt.length > 2500) {
           return reply(400, {
-            error: "توضیحات ویدئو باید حداکثر ۲۵۰۰ کاراکتر باشد."
+            error: "توضیحات ویدئو بیش از حد طولانی است."
           });
         }
 
-        const response = await fetch(`${BASE_URL}/${MODEL}`, {
-          method: "POST",
-          headers: authHeaders,
-          body: JSON.stringify({
-            prompt,
-            duration: "5",
-            aspect_ratio: "16:9"
-          })
-        });
+        const response = await fetch(
+          `${BASE_URL}/${MODEL}`,
+          {
+            method: "POST",
+            headers: authHeaders,
+            body: JSON.stringify({
+              prompt,
+              duration: "5",
+              aspect_ratio: "16:9"
+            })
+          }
+        );
 
         const data = await readResponse(response);
 
         if (!response.ok) {
           return reply(response.status, {
-            error: "fal.ai درخواست ساخت ویدئو را نپذیرفت.",
-            http_status: response.status,
+            error: "fal.ai درخواست ویدئو را نپذیرفت.",
             details: readable(data)
           });
         }
@@ -292,9 +309,10 @@ exports.handler = async (event) => {
           message: "درخواست ساخت ویدئو ثبت شد."
         });
       }
-
-    
-      const requestId = String(body.request_id || "").trim();
+      
+      const requestId = String(
+        body.request_id || ""
+      ).trim();
 
       if (!requestId) {
         return reply(400, {
@@ -312,7 +330,6 @@ exports.handler = async (event) => {
       if (!statusResponse.ok) {
         return reply(statusResponse.status, {
           error: "بررسی وضعیت ویدئو ناموفق بود.",
-          http_status: statusResponse.status,
           details: readable(statusData)
         });
       }
@@ -328,7 +345,6 @@ exports.handler = async (event) => {
         if (!resultResponse.ok) {
           return reply(resultResponse.status, {
             error: "دریافت نتیجه ویدئو ناموفق بود.",
-            http_status: resultResponse.status,
             details: readable(resultData)
           });
         }
