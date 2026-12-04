@@ -1,12 +1,7 @@
 
 const MODEL = "fal-ai/kling-video/v3/turbo/standard/text-to-video";
 const BASE_URL = "https://queue.fal.run";
-
-const HF_IMAGE_URL =
-  "https://router.huggingface.co/fal-ai/black-forest-labs/FLUX.1-schnell";
-
-const OPENROUTER_URL =
-  "https://openrouter.ai/api/v1/chat/completions";
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 exports.handler = async (event) => {
   const headers = {
@@ -33,7 +28,6 @@ exports.handler = async (event) => {
 
   const readResponse = async (response) => {
     const raw = await response.text();
-
     try {
       return raw ? JSON.parse(raw) : {};
     } catch {
@@ -59,7 +53,9 @@ exports.handler = async (event) => {
     const body = JSON.parse(event.body || "{}");
     const action = body.action;
 
+    // =====================================
     // چت هوشمند
+    // =====================================
     if (action === "chat") {
       const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -105,7 +101,10 @@ exports.handler = async (event) => {
             "به طور پیش‌فرض به فارسی روان پاسخ بده."
         },
         ...incomingMessages,
-        { role: "user", content: prompt }
+        {
+          role: "user",
+          content: prompt
+        }
       ];
 
       const response = await fetch(OPENROUTER_URL, {
@@ -146,8 +145,10 @@ exports.handler = async (event) => {
         model: data.model || "openrouter/free"
       });
     }
-      
+
+    // =====================================
     // ساخت تصویر با Hugging Face
+    // =====================================
     if (action === "image") {
       const apiKey = process.env.HF_TOKEN;
 
@@ -171,85 +172,60 @@ exports.handler = async (event) => {
         });
       }
 
-      const response = await fetch(HF_IMAGE_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
+      try {
+        const { InferenceClient } =
+          await import("@huggingface/inference");
+
+        const client = new InferenceClient(apiKey);
+
+        const imageBlob = await client.textToImage({
+          provider: "auto",
+          model: "black-forest-labs/FLUX.1-schnell",
           inputs: prompt,
           parameters: {
             num_inference_steps: 5
           }
-        })
-      });
-
-      const contentType =
-        response.headers.get("content-type") || "";
-
-      // نمایش علت واقعی خطای Hugging Face
-      if (!response.ok) {
-        const errorText = await response.text();
-
-        let errorDetails = errorText;
-
-        try {
-          const parsed = JSON.parse(errorText);
-          errorDetails = readable(parsed);
-        } catch {}
-
-        return reply(response.status, {
-          error:
-            "خطای Hugging Face (HTTP " +
-            response.status +
-            "): " +
-            errorDetails,
-          http_status: response.status,
-          details: errorDetails
         });
-      }
 
-      if (!contentType.startsWith("image/")) {
-        const errorText = await response.text();
+        const imageBuffer = Buffer.from(
+          await imageBlob.arrayBuffer()
+        );
 
+        if (!imageBuffer.length) {
+          throw new Error("تصویر خالی دریافت شد.");
+        }
+
+        const contentType =
+          imageBlob.type || "image/png";
+
+        const imageBase64 =
+          imageBuffer.toString("base64");
+
+        return reply(200, {
+          success: true,
+          image: {
+            url: `data:${contentType};base64,${imageBase64}`
+          },
+          message: "تصویر با موفقیت ساخته شد."
+        });
+
+      } catch (error) {
         return reply(502, {
-          error: "پاسخ Hugging Face تصویر نیست.",
-          details: errorText.slice(0, 2000)
+          error: "ساخت تصویر با Hugging Face ناموفق بود.",
+          details: error?.message || String(error)
         });
       }
+    }
 
-      const imageBuffer = Buffer.from(
-        await response.arrayBuffer()
-      );
-
-      if (!imageBuffer.length) {
-        return reply(502, {
-          error: "تصویر خالی دریافت شد."
-        });
-      }
-
-      const imageBase64 = imageBuffer.toString("base64");
-
-      const imageUrl =
-        `data:${contentType};base64,${imageBase64}`;
-
-      return reply(200, {
-        success: true,
-        image: {
-          url: imageUrl
-        },
-        message: "تصویر با موفقیت ساخته شد."
-      });
-                                   }
-      
+    // =====================================
     // ساخت ویدئو و بررسی وضعیت
+    // =====================================
     if (action === "video" || action === "video_status") {
       const apiKey = process.env.FAL_KEY;
 
       if (!apiKey) {
         return reply(500, {
-          error: "کلید FAL_KEY در Netlify پیدا نشد."
+          error: "کلید FAL_KEY در تنظیمات Netlify پیدا نشد."
         });
       }
 
@@ -258,6 +234,7 @@ exports.handler = async (event) => {
         "Content-Type": "application/json"
       };
 
+      // ثبت درخواست ساخت ویدئو
       if (action === "video") {
         const prompt = String(body.prompt || "").trim();
 
@@ -309,7 +286,8 @@ exports.handler = async (event) => {
           message: "درخواست ساخت ویدئو ثبت شد."
         });
       }
-      
+
+      // بررسی وضعیت ویدئو
       const requestId = String(
         body.request_id || ""
       ).trim();
@@ -322,7 +300,9 @@ exports.handler = async (event) => {
 
       const statusResponse = await fetch(
         `${BASE_URL}/${MODEL}/requests/${encodeURIComponent(requestId)}/status`,
-        { headers: authHeaders }
+        {
+          headers: authHeaders
+        }
       );
 
       const statusData = await readResponse(statusResponse);
@@ -337,7 +317,9 @@ exports.handler = async (event) => {
       if (statusData.status === "COMPLETED") {
         const resultResponse = await fetch(
           `${BASE_URL}/${MODEL}/requests/${encodeURIComponent(requestId)}`,
-          { headers: authHeaders }
+          {
+            headers: authHeaders
+          }
         );
 
         const resultData = await readResponse(resultResponse);
@@ -379,6 +361,9 @@ exports.handler = async (event) => {
       });
     }
 
+    // =====================================
+    // عملیات نامعتبر
+    // =====================================
     return reply(400, {
       error: "عملیات نامعتبر است.",
       supported_actions: [
@@ -396,3 +381,4 @@ exports.handler = async (event) => {
     });
   }
 };
+      
