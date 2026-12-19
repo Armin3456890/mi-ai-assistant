@@ -37,11 +37,7 @@ exports.handler = async (event) => {
   };
 
   if (event.httpMethod === "OPTIONS") {
-    return {
-      statusCode: 204,
-      headers,
-      body: ""
-    };
+    return { statusCode: 204, headers, body: "" };
   }
 
   if (event.httpMethod !== "POST") {
@@ -59,14 +55,13 @@ exports.handler = async (event) => {
     // =====================================
     if (action === "chat") {
       const apiKey = process.env.OPENROUTER_API_KEY;
+      const prompt = String(body.prompt || "").trim();
 
       if (!apiKey) {
         return reply(500, {
           error: "کلید OPENROUTER_API_KEY در Netlify پیدا نشد."
         });
       }
-
-      const prompt = String(body.prompt || "").trim();
 
       if (!prompt) {
         return reply(400, {
@@ -102,10 +97,7 @@ exports.handler = async (event) => {
             "به طور پیش‌فرض به فارسی روان پاسخ بده."
         },
         ...incomingMessages,
-        {
-          role: "user",
-          content: prompt
-        }
+        { role: "user", content: prompt }
       ];
 
       const response = await fetch(OPENROUTER_URL, {
@@ -148,7 +140,7 @@ exports.handler = async (event) => {
     }
 
     // =====================================
-    // ساخت تصویر با ترجمه هوشمند
+    // ساخت تصویر فارسی و انگلیسی
     // =====================================
     if (action === "image") {
       const apiKey = process.env.OPENROUTER_API_KEY;
@@ -173,76 +165,86 @@ exports.handler = async (event) => {
       }
 
       try {
-        // تبدیل توضیحات فارسی به انگلیسی
-        const translateResponse = await fetch(
-          OPENROUTER_URL,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-              "X-OpenRouter-Title": "mi.AI Image Prompt"
-            },
-            body: JSON.stringify({
-              model: "openrouter/free",
-              messages: [
-                {
-                  role: "system",
-                  content:
-                    "You are an expert image prompt engineer. " +
-                    "Convert the user's request into a precise English image prompt. " +
-                    "Preserve the exact main subject, objects, colors, environment, " +
-                    "actions and composition. Add realistic lighting, camera angle, " +
-                    "perspective and background details. Never replace the requested " +
-                    "subject or invent unrelated objects. Return only the final prompt."
-                },
-                {
-                  role: "user",
-                  content: prompt
-                }
-              ],
-              temperature: 0.2,
-              max_tokens: 500
-            })
+        let finalPrompt = prompt;
+
+        // تشخیص متن فارسی یا عربی
+        const hasPersian = /[\u0600-\u06FF]/.test(prompt);
+
+        // فقط در صورت وجود حروف فارسی ترجمه کن
+        if (hasPersian) {
+          const translateResponse = await fetch(
+            OPENROUTER_URL,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json",
+                "X-OpenRouter-Title": "mi.AI Image Translator"
+              },
+              body: JSON.stringify({
+                model: "openrouter/free",
+                messages: [
+                  {
+                    role: "system",
+                    content:
+                      "You are a professional image prompt translator. " +
+                      "Translate the complete user request into accurate English. " +
+                      "Preserve every requested object, material, color, brand, " +
+                      "written text, shape, dimension, position and visual detail. " +
+                      "Keep brand names and exact lettering unchanged. " +
+                      "Do not remove details, invent objects, or change the subject. " +
+                      "Return only the final English image prompt."
+                  },
+                  {
+                    role: "user",
+                    content: prompt
+                  }
+                ],
+                temperature: 0,
+                max_tokens: 700
+              })
+            }
+          );
+
+          const translateData = await readResponse(
+            translateResponse
+          );
+
+          if (!translateResponse.ok) {
+            return reply(502, {
+              error: "ترجمه توضیحات فارسی ناموفق بود.",
+              http_status: translateResponse.status,
+              details: readable(
+                translateData.error || translateData
+              )
+            });
           }
-        );
 
-        const translateData = await readResponse(
-          translateResponse
-        );
+          const translated =
+            translateData.choices?.[0]?.message?.content;
 
-        if (!translateResponse.ok) {
-          return reply(502, {
-            error: "تبدیل توضیحات تصویر ناموفق بود.",
-            details: readable(
-              translateData.error || translateData
-            )
-          });
+          if (
+            typeof translated !== "string" ||
+            !translated.trim()
+          ) {
+            return reply(502, {
+              error: "ترجمه معتبر دریافت نشد."
+            });
+          }
+
+          finalPrompt = translated.trim();
         }
 
-        const finalPrompt =
-          translateData.choices?.[0]?.message?.content;
-
-        if (
-          typeof finalPrompt !== "string" ||
-          !finalPrompt.trim()
-        ) {
-          return reply(502, {
-            error: "پرامپت انگلیسی معتبری دریافت نشد."
-          });
-        }
-
-        // ساخت آدرس تصویر
+        // ساخت تصویر
         const imageUrl =
           IMAGE_BASE_URL +
-          encodeURIComponent(finalPrompt.trim()) +
+          encodeURIComponent(finalPrompt) +
           "?width=768&height=768";
 
-        // درخواست تصویر از سرویس
         const imageResponse = await fetch(imageUrl, {
           method: "GET",
           headers: {
-            "Accept": "image/*",
+            Accept: "image/*",
             "User-Agent": "mi.AI/1.0"
           },
           signal: AbortSignal.timeout(120000)
@@ -306,7 +308,7 @@ exports.handler = async (event) => {
     }
 
     // =====================================
-    // ساخت ویدئو و بررسی وضعیت
+    // ساخت و بررسی ویدئو
     // =====================================
     if (action === "video" || action === "video_status") {
       const apiKey = process.env.FAL_KEY;
@@ -447,9 +449,6 @@ exports.handler = async (event) => {
       });
     }
 
-    // =====================================
-    // عملیات نامعتبر
-    // =====================================
     return reply(400, {
       error: "عملیات نامعتبر است.",
       supported_actions: [
