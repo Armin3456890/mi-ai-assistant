@@ -147,9 +147,17 @@ exports.handler = async (event) => {
     }
 
     // =====================================
-    // ساخت تصویر با Pollinations
+    // ساخت تصویر با ترجمه هوشمند پرامپت
     // =====================================
     if (action === "image") {
+      const apiKey = process.env.OPENROUTER_API_KEY;
+
+      if (!apiKey) {
+        return reply(500, {
+          error: "کلید OPENROUTER_API_KEY در Netlify پیدا نشد."
+        });
+      }
+
       const prompt = String(body.prompt || "").trim();
 
       if (!prompt) {
@@ -165,9 +173,70 @@ exports.handler = async (event) => {
       }
 
       try {
+        // تبدیل درخواست کاربر به پرامپت انگلیسی دقیق
+        const translateResponse = await fetch(
+          OPENROUTER_URL,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+              "X-OpenRouter-Title": "mi.AI Image Prompt"
+            },
+            body: JSON.stringify({
+              model: "openrouter/free",
+              messages: [
+                {
+                  role: "system",
+                  content:
+                    "You are a professional image prompt engineer. " +
+                    "Convert the user's request into a detailed English prompt for an image generation model. " +
+                    "Preserve the exact subject, objects, colors, environment, actions and composition requested. " +
+                    "Add useful visual details, realistic lighting, camera angle, perspective and background. " +
+                    "Do not replace the main subject or add unrelated objects. " +
+                    "If the user requests a specific object, make that object the clear main subject. " +
+                    "Return only the final English image prompt. No explanations."
+                },
+                {
+                  role: "user",
+                  content: prompt
+                }
+              ],
+              temperature: 0.2,
+              max_tokens: 500
+            })
+          }
+        );
+
+        const translateData = await readResponse(
+          translateResponse
+        );
+
+        if (!translateResponse.ok) {
+          return reply(502, {
+            error: "تبدیل توضیحات تصویر ناموفق بود.",
+            details: readable(
+              translateData.error || translateData
+            )
+          });
+        }
+
+        const finalPrompt =
+          translateData.choices?.[0]?.message?.content;
+
+        if (
+          typeof finalPrompt !== "string" ||
+          !finalPrompt.trim()
+        ) {
+          return reply(502, {
+            error: "پرامپت انگلیسی معتبری دریافت نشد."
+          });
+        }
+
+        // ارسال پرامپت نهایی به سرویس تصویرساز
         const imageUrl =
           "https://image.pollinations.ai/prompt/" +
-          encodeURIComponent(prompt) +
+          encodeURIComponent(finalPrompt.trim()) +
           "?width=768&height=768";
 
         const imageResponse = await fetch(imageUrl, {
@@ -207,13 +276,12 @@ exports.handler = async (event) => {
           throw new Error("تصویر دریافتی خالی است.");
         }
 
-        const imageBase64 =
-          imageBuffer.toString("base64");
-
         return reply(200, {
           success: true,
           image: {
-            url: `data:${contentType};base64,${imageBase64}`
+            url:
+              `data:${contentType};base64,` +
+              imageBuffer.toString("base64")
           },
           message: "تصویر با موفقیت ساخته شد."
         });
