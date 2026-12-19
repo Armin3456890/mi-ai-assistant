@@ -147,17 +147,9 @@ exports.handler = async (event) => {
     }
 
     // =====================================
-    // ساخت تصویر با Hugging Face
+    // ساخت تصویر با Pollinations
     // =====================================
     if (action === "image") {
-      const apiKey = process.env.HF_TOKEN;
-
-      if (!apiKey) {
-        return reply(500, {
-          error: "HF_TOKEN در تنظیمات Netlify پیدا نشد."
-        });
-      }
-
       const prompt = String(body.prompt || "").trim();
 
       if (!prompt) {
@@ -166,37 +158,54 @@ exports.handler = async (event) => {
         });
       }
 
-      if (prompt.length > 2500) {
+      if (prompt.length > 2000) {
         return reply(400, {
-          error: "توضیحات تصویر حداکثر ۲۵۰۰ کاراکتر باشد."
+          error: "توضیحات تصویر حداکثر ۲۰۰۰ کاراکتر باشد."
         });
       }
 
       try {
-        const { InferenceClient } =
-          await import("@huggingface/inference");
+        const imageUrl =
+          "https://image.pollinations.ai/prompt/" +
+          encodeURIComponent(prompt) +
+          "?width=768&height=768";
 
-        const client = new InferenceClient(apiKey);
-
-        const imageBlob = await client.textToImage({
-          provider: "auto",
-          model: "black-forest-labs/FLUX.1-schnell",
-          inputs: prompt,
-          parameters: {
-            num_inference_steps: 5
-          }
+        const imageResponse = await fetch(imageUrl, {
+          method: "GET",
+          headers: {
+            "Accept": "image/*"
+          },
+          redirect: "follow"
         });
 
-        const imageBuffer = Buffer.from(
-          await imageBlob.arrayBuffer()
-        );
+        if (!imageResponse.ok) {
+          const errorText = await imageResponse.text();
 
-        if (!imageBuffer.length) {
-          throw new Error("تصویر خالی دریافت شد.");
+          return reply(imageResponse.status, {
+            error: "سرویس ساخت تصویر درخواست را نپذیرفت.",
+            details: errorText.slice(0, 1500)
+          });
         }
 
         const contentType =
-          imageBlob.type || "image/png";
+          imageResponse.headers.get("content-type") || "";
+
+        if (!contentType.startsWith("image/")) {
+          const errorText = await imageResponse.text();
+
+          return reply(502, {
+            error: "سرویس به جای تصویر، پاسخ دیگری فرستاد.",
+            details: errorText.slice(0, 1500)
+          });
+        }
+
+        const imageBuffer = Buffer.from(
+          await imageResponse.arrayBuffer()
+        );
+
+        if (!imageBuffer.length) {
+          throw new Error("تصویر دریافتی خالی است.");
+        }
 
         const imageBase64 =
           imageBuffer.toString("base64");
@@ -211,7 +220,7 @@ exports.handler = async (event) => {
 
       } catch (error) {
         return reply(502, {
-          error: "ساخت تصویر با Hugging Face ناموفق بود.",
+          error: "ساخت تصویر ناموفق بود.",
           details: error?.message || String(error)
         });
       }
@@ -381,4 +390,3 @@ exports.handler = async (event) => {
     });
   }
 };
-      
