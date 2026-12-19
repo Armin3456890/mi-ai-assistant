@@ -2,6 +2,7 @@
 const MODEL = "fal-ai/kling-video/v3/turbo/standard/text-to-video";
 const BASE_URL = "https://queue.fal.run";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const IMAGE_BASE_URL = "https://image.pollinations.ai/prompt/";
 
 exports.handler = async (event) => {
   const headers = {
@@ -147,17 +148,10 @@ exports.handler = async (event) => {
     }
 
     // =====================================
-    // ساخت تصویر با ترجمه هوشمند پرامپت
+    // ساخت تصویر با ترجمه هوشمند
     // =====================================
     if (action === "image") {
       const apiKey = process.env.OPENROUTER_API_KEY;
-
-      if (!apiKey) {
-        return reply(500, {
-          error: "کلید OPENROUTER_API_KEY در Netlify پیدا نشد."
-        });
-      }
-
       const prompt = String(body.prompt || "").trim();
 
       if (!prompt) {
@@ -172,8 +166,14 @@ exports.handler = async (event) => {
         });
       }
 
+      if (!apiKey) {
+        return reply(500, {
+          error: "کلید OPENROUTER_API_KEY در Netlify پیدا نشد."
+        });
+      }
+
       try {
-        // تبدیل درخواست کاربر به پرامپت انگلیسی دقیق
+        // تبدیل توضیحات فارسی به انگلیسی
         const translateResponse = await fetch(
           OPENROUTER_URL,
           {
@@ -189,13 +189,12 @@ exports.handler = async (event) => {
                 {
                   role: "system",
                   content:
-                    "You are a professional image prompt engineer. " +
-                    "Convert the user's request into a detailed English prompt for an image generation model. " +
-                    "Preserve the exact subject, objects, colors, environment, actions and composition requested. " +
-                    "Add useful visual details, realistic lighting, camera angle, perspective and background. " +
-                    "Do not replace the main subject or add unrelated objects. " +
-                    "If the user requests a specific object, make that object the clear main subject. " +
-                    "Return only the final English image prompt. No explanations."
+                    "You are an expert image prompt engineer. " +
+                    "Convert the user's request into a precise English image prompt. " +
+                    "Preserve the exact main subject, objects, colors, environment, " +
+                    "actions and composition. Add realistic lighting, camera angle, " +
+                    "perspective and background details. Never replace the requested " +
+                    "subject or invent unrelated objects. Return only the final prompt."
                 },
                 {
                   role: "user",
@@ -233,26 +232,38 @@ exports.handler = async (event) => {
           });
         }
 
-        // ارسال پرامپت نهایی به سرویس تصویرساز
+        // ساخت آدرس تصویر
         const imageUrl =
-          "https://image.pollinations.ai/prompt/" +
+          IMAGE_BASE_URL +
           encodeURIComponent(finalPrompt.trim()) +
           "?width=768&height=768";
 
+        // درخواست تصویر از سرویس
         const imageResponse = await fetch(imageUrl, {
           method: "GET",
           headers: {
-            "Accept": "image/*"
+            "Accept": "image/*",
+            "User-Agent": "mi.AI/1.0"
           },
-          redirect: "follow"
+          signal: AbortSignal.timeout(120000)
         });
 
         if (!imageResponse.ok) {
           const errorText = await imageResponse.text();
 
-          return reply(imageResponse.status, {
+          let reason = errorText.slice(0, 1500);
+
+          if (imageResponse.status === 429) {
+            reason =
+              "محدودیت درخواست سرویس فعال شده است. " +
+              "حداقل ۴۵ ثانیه صبر کن و دوباره امتحان کن. " +
+              reason;
+          }
+
+          return reply(502, {
             error: "سرویس ساخت تصویر درخواست را نپذیرفت.",
-            details: errorText.slice(0, 1500)
+            http_status: imageResponse.status,
+            details: reason
           });
         }
 
@@ -311,7 +322,6 @@ exports.handler = async (event) => {
         "Content-Type": "application/json"
       };
 
-      // ثبت درخواست ساخت ویدئو
       if (action === "video") {
         const prompt = String(body.prompt || "").trim();
 
@@ -364,7 +374,6 @@ exports.handler = async (event) => {
         });
       }
 
-      // بررسی وضعیت ویدئو
       const requestId = String(
         body.request_id || ""
       ).trim();
